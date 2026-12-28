@@ -162,6 +162,11 @@ test.describe('CMP composer: templates and mailto links', () => {
       let saved = subject
       for (const added of [' edited', ' again']) {
         composer = await openTemplate(mailbox, saved)
+        // A template with its recipients opens on its body, which the editor
+        // focuses a frame later: typing in the subject before then sees the
+        // focus leave it, and Playwright then types from the start of the
+        // subject
+        await expect(composer.editor).toBeFocused()
         await composer.subjectInput.press('End')
         await composer.subjectInput.pressSequentially(added)
         await saveEditedTemplate(composer, mailbox)
