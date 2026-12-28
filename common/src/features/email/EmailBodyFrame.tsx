@@ -17,6 +17,8 @@ export const EMAIL_FRAME_SANDBOX =
   'allow-same-origin allow-popups allow-popups-to-escape-sandbox'
 
 const MIN_HEIGHT = 32
+// A burst of image loads or a resize by drag refits the email once, after it
+const REFIT_DELAY_MS = 150
 
 export interface EmailBodyFrameProps {
   /** The whole document, from `buildEmailDocument` */
@@ -159,7 +161,9 @@ export function EmailBodyFrame({
 }: EmailBodyFrameProps): ReactElement {
   const { t } = useI18n()
   const frameRef = useRef<HTMLIFrameElement>(null)
-  const observerRef = useRef<ResizeObserver | null>(null)
+  // Stops the observer and the pending refit of the document shown: one of a
+  // replaced document would measure detached content
+  const retireRef = useRef<() => void>(() => undefined)
   const onMailtoLinkRef = useRef(onMailtoLink)
   const [height, setHeight] = useState(MIN_HEIGHT)
   const [link, setLink] = useState<{ href: string; rect: LinkRect } | null>(
@@ -170,7 +174,12 @@ export function EmailBodyFrame({
     onMailtoLinkRef.current = onMailtoLink
   }, [onMailtoLink])
 
-  useEffect(() => () => observerRef.current?.disconnect(), [])
+  useEffect(
+    () => () => {
+      retireRef.current()
+    },
+    []
+  )
 
   // Loaded from a blob: URL rather than `srcdoc`: Chromium sends the origin
   // of the app as referrer for the CSS images of a srcdoc frame, whatever
@@ -183,13 +192,14 @@ export function EmailBodyFrame({
     )
     frame.src = objectUrl
     return () => {
+      retireRef.current()
       URL.revokeObjectURL(objectUrl)
     }
   }, [document])
 
   const handleLoad = (): void => {
-    observerRef.current?.disconnect()
-    observerRef.current = null
+    retireRef.current()
+    retireRef.current = () => undefined
     const frame = frameRef.current
     const frameDocument = frame?.contentDocument
     const content = frameDocument?.getElementById(EMAIL_CONTENT_ID)
@@ -225,21 +235,21 @@ export function EmailBodyFrame({
     const view = frameRef.current?.ownerDocument.defaultView ?? window
 
     // A wide email fits in the width of the frame, again when that width
-    // changes, an image loads or the quoted history opens: once per frame
+    // changes, an image loads or the quoted history opens: once these
+    // changes stop, since each fit lays the email out several times
     let undoFit: UndoFit = () => undefined
     let fittedWidth = -1
-    let fitPending = false
+    let pendingFit: number | null = null
     const fit = (): void => {
-      fitPending = false
+      pendingFit = null
       undoFit()
       undoFit = fitEmailLayout(content)
       fittedWidth = content.clientWidth
       measure()
     }
     const scheduleFit = (): void => {
-      if (fitPending) return
-      fitPending = true
-      view.requestAnimationFrame(fit)
+      if (pendingFit !== null) view.clearTimeout(pendingFit)
+      pendingFit = view.setTimeout(fit, REFIT_DELAY_MS)
     }
     // The elements of the frame are of its own window
     const FrameImage = frameDocument.defaultView?.HTMLImageElement
@@ -265,7 +275,11 @@ export function EmailBodyFrame({
       measure()
     })
     observer.observe(content)
-    observerRef.current = observer
+    retireRef.current = () => {
+      observer.disconnect()
+      if (pendingFit !== null) view.clearTimeout(pendingFit)
+      pendingFit = null
+    }
   }
 
   return (
