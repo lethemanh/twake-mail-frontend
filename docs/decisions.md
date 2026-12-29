@@ -745,3 +745,10 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decided by: Benoit Tellier, from the twake-frontperf report on the `mail-compose` intent (the eight dictionaries in the entry chunk)
 - Why: every page load, the webmail and each opening of an intent, downloaded, parsed and evaluated eight dictionaries to show one: 490 kB decoded, about 136 kB gzipped, out of the initial chunks.
 - Scope: `common/src/i18n/` (`dictionaries.ts`, `I18nProvider.tsx`). A non-English UI waits for one more small chunk at boot. To be reconsidered if it needs more discussion.
+
+## 2026-12-29, [Tech] The boot shell is drawn in the font of the system
+
+- Decision: the boot shell of `index.html` no longer names Inter: its text takes the font of the system. The browser downloads Inter once the app renders, no longer beside the entry scripts.
+- Decided by: lethemanh, from the twake-frontperf report on [#1466](https://github.com/linagora/twake-mail-frontend/pull/1466)
+- Why: Inter (351 kB) shared the bandwidth of a cold opening with the scripts the page waits for. On a simulated slow 4G, the entry scripts end about 0.9 s sooner. The text already showed in the font of the system on a cold opening (`font-display: swap`).
+- Scope: `public/index.html`, so the webmail and the intents page.
