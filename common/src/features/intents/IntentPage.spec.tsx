@@ -218,6 +218,39 @@ describe('IntentPage', () => {
     expect(methods()).toContain('Settings/get')
   })
 
+  it('keeps the requests of the composer in flight when the intent is ready first', async () => {
+    const jmapServer = makeFakeJmapServer({
+      capabilities: FAKE_LINAGORA_CAPABILITIES
+    })
+    const release = jmapServer.holdRequests('Identity/get')
+    let answerClient: (service: IntentServiceAPI) => void = () => undefined
+    fake.service = makeService('CREATE', 'io.cozy.mails', { subject: 'Lunch' })
+    fake.createService.mockReturnValue(
+      new Promise<IntentServiceAPI>(resolve => {
+        answerClient = resolve
+      })
+    )
+    renderWithProviders(<IntentPage intentId="intent-1" />, {
+      authService: makeFakeOidcAuthService(),
+      jmapServer,
+      config: makeConfig()
+    })
+    await waitFor(() => {
+      expect(jmapServer.callsOf('Identity/get')).toHaveLength(1)
+    })
+
+    answerClient(fake.service)
+    await screen.findByTestId('compose-intent')
+    release()
+
+    expect(await screen.findByRole('textbox', { name: 'Subject' })).toHaveValue(
+      'Lunch'
+    )
+    expect(jmapServer.callsOf('Identity/get')).toHaveLength(1)
+    expect(jmapServer.callsOf('Mailbox/get')).toHaveLength(1)
+    expect(jmapServer.callsOf('Settings/get')).toHaveLength(1)
+  })
+
   it('reads the intent from the stack with the token of the stack', async () => {
     renderIntent()
     await screen.findByTestId('compose-intent')

@@ -133,7 +133,8 @@ function RejectedIntent({
  * Reads what the composer waits for before it shows a new message
  * (identities, mailboxes, the server settings) as soon as
  * the JMAP session is there, while the intent is being read: the composer
- * finds them in the cache
+ * finds them in the cache. It stays mounted once the intent is ready: a query
+ * nobody observes any more is cancelled, and the composer would send it again.
  */
 function ComposerDataPrefetch(): null {
   useIdentities()
@@ -142,10 +143,14 @@ function ComposerDataPrefetch(): null {
   return null
 }
 
-/** The JMAP session, at the same place while the intent loads and once ready */
+/**
+ * The JMAP session and the data of the composer, at the same place while the
+ * intent loads and once ready
+ */
 function IntentSession({ children }: { children: ReactNode }): ReactElement {
   return (
     <JmapSessionProvider loading={<FullPageLoader />}>
+      <ComposerDataPrefetch />
       {children}
     </JmapSessionProvider>
   )
@@ -170,7 +175,6 @@ export function IntentPage({ intentId }: IntentPageProps): ReactElement {
   if (state.status === 'loading') {
     return (
       <IntentSession>
-        <ComposerDataPrefetch />
         <FullPageLoader />
       </IntentSession>
     )
