@@ -150,6 +150,21 @@ expect 'CSP: no worker-src, no eval, no WebAssembly' \
 expect 'CSP: script-src has no blob:' \
   "$(printf '%s' "$csp" | grep -o "script-src[^;]*" | grep -q 'blob:' && echo forbidden || echo ok)" 'ok'
 expect 'CSP on the SPA fallback too' "$(header /mailbox/inbox Content-Security-Policy)" "$csp"
+intents_script="$(body "$BASE/intents?intent=abc" | grep -o 'src="/intents/static/js/index[^"]*"' | head -1 | cut -d'"' -f2)"
+expect '/intents serves the intents page, not the webmail' "$intents_script" '/intents/static/js/index*.js'
+for path in '/Intents?intent=abc' /intents/ '/intents/callback?code=c&state=s' /intents/settings; do
+  expect "$path serves the intents page too" "$(body "$BASE$path")" "*src=\"$intents_script\"*"
+done
+expect '/intentsfoo is the webmail' "$(body "$BASE/intentsfoo")" "*src=\"$script\"*"
+expect 'the intents page is never cached' "$(header '/intents?intent=abc' Cache-Control)" 'no-store*'
+expect 'the assets of the intents page are cached for a year' \
+  "$(header "$intents_script" Cache-Control)" '*immutable*'
+expect 'the assets of the intents page are served pre-compressed' \
+  "$(header "$intents_script" Content-Encoding -H 'Accept-Encoding: gzip')" 'gzip'
+expect 'a missing asset of the intents page is a 404' \
+  "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/intents/static/js/missing.js")" '404'
+expect 'the source maps of the intents page are not served' \
+  "$(curl -s -o /dev/null -w '%{http_code}' "$BASE${intents_script}.map")" '404'
 expect 'CSP: any app that starts an intent frames the intents page' \
   "$(header '/intents?intent=abc' Content-Security-Policy)" '*frame-ancestors \*;*'
 expect 'CSP: and its login callback' \

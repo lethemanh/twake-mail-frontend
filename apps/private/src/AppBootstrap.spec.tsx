@@ -17,8 +17,6 @@ function mockDescribeScreen(screen: PageScreen): string {
       return `, webmail${chunk}`
     case 'embed':
       return `, team mailbox ${screen.embed.target.rootId}${chunk}`
-    case 'intents':
-      return `, intent ${screen.page.intentId ?? 'none'}${screen.page.callbackUrl === null ? '' : ' after the SSO'}${chunk}`
   }
 }
 
@@ -29,7 +27,6 @@ jest.mock('./App', () => ({
     </div>
   )
 }))
-jest.mock('./IntentsApp', () => ({ IntentsApp: () => null }))
 jest.mock('./TeamMailboxEmbedApp', () => ({ TeamMailboxEmbedApp: () => null }))
 jest.mock('./WebmailRouter', () => ({ WebmailRouter: () => null }))
 jest.mock('@common/config/completeConfig')
@@ -38,19 +35,6 @@ const completeConfigMock = jest.mocked(completeConfig)
 
 function completed(value: AppConfig): CompleteConfigResult {
   return { ok: true, value }
-}
-
-function makeOidcConfig(): AppConfig {
-  const result = resolveConfig(
-    {
-      SERVER_URL: 'https://jmap.example.com',
-      SSO_BASE_URL: 'https://sso.example.com',
-      WEB_OIDC_CLIENT_ID: 'twake-mail'
-    },
-    'https://mail.example.com'
-  )
-  if (!result.ok) throw new Error(result.errors.join(', '))
-  return result.value
 }
 
 function makeConfig(): AppConfig {
@@ -113,96 +97,6 @@ describe('AppBootstrap', () => {
     expect(await screen.findByTestId('app')).toHaveTextContent(
       'team mailbox team-root'
     )
-  })
-
-  it('starts the intents page with the intent of its address', async () => {
-    window.history.replaceState(null, '', '/intents?intent=intent-1')
-    completeConfigMock.mockResolvedValue(completed(makeConfig()))
-
-    render(<AppBootstrap config={makeConfig()} />)
-
-    expect(await screen.findByTestId('app')).toHaveTextContent(
-      'intent intent-1'
-    )
-  })
-
-  it('loads the intents page with the configuration, so that nothing suspends after', async () => {
-    window.history.replaceState(null, '', '/intents?intent=intent-1')
-    let finish: (result: CompleteConfigResult) => void = () => undefined
-    completeConfigMock.mockReturnValue(
-      new Promise(resolve => {
-        finish = resolve
-      })
-    )
-
-    render(<AppBootstrap config={makeConfig()} />)
-    finish(completed(makeConfig()))
-
-    const app = await screen.findByTestId('app')
-    expect(app).toHaveTextContent('intent intent-1')
-    expect(app).not.toHaveTextContent('chunk failed')
-  })
-
-  it('brings the login callback of the intents page back to it', async () => {
-    const config = makeOidcConfig()
-    window.sessionStorage.setItem(
-      // The login twake-oidc leaves pending during the SSO round trip
-      'redirectState',
-      JSON.stringify({
-        code_verifier: 'verifier',
-        state: 'state',
-        returnTo: '/intents?intent=intent-1',
-        silent: true
-      })
-    )
-    window.history.replaceState(
-      null,
-      '',
-      '/intents/callback?code=c&state=state'
-    )
-    completeConfigMock.mockResolvedValue(completed(config))
-
-    render(<AppBootstrap config={config} />)
-
-    expect(await screen.findByTestId('app')).toHaveTextContent(
-      'intent intent-1 after the SSO'
-    )
-    window.sessionStorage.clear()
-  })
-
-  it('serves no intent when the login of its callback was for another page', async () => {
-    const config = makeOidcConfig()
-    window.sessionStorage.setItem(
-      // The login twake-oidc leaves pending during the SSO round trip
-      'redirectState',
-      JSON.stringify({
-        code_verifier: 'verifier',
-        state: 'state',
-        returnTo: '/mailbox/inbox'
-      })
-    )
-    window.history.replaceState(
-      null,
-      '',
-      '/intents/callback?code=c&state=state'
-    )
-    completeConfigMock.mockResolvedValue(completed(config))
-
-    render(<AppBootstrap config={config} />)
-
-    expect(await screen.findByTestId('app')).toHaveTextContent(
-      'intent none after the SSO'
-    )
-    window.sessionStorage.clear()
-  })
-
-  it('never starts the webmail under /intents, where other apps may frame it', async () => {
-    window.history.replaceState(null, '', '/intents/settings')
-    completeConfigMock.mockResolvedValue(completed(makeConfig()))
-
-    render(<AppBootstrap config={makeConfig()} />)
-
-    expect(await screen.findByTestId('app')).toHaveTextContent('intent none')
   })
 
   it('offers a retry when the SSO cannot be reached, then starts the app', async () => {

@@ -752,3 +752,10 @@ Decisions taken on Mail, oldest first. The log starts on 2026-11-20 with the rec
 - Decided by: lethemanh, from the twake-frontperf report on [#1466](https://github.com/linagora/twake-mail-frontend/pull/1466)
 - Why: Inter (351 kB) shared the bandwidth of a cold opening with the scripts the page waits for. On a simulated slow 4G, the entry scripts end about 0.9 s sooner. The text already showed in the font of the system on a cold opening (`font-display: swap`).
 - Scope: `public/index.html`, so the webmail and the intents page.
+
+## 2026-12-31, [Tech] The intents page is an app of its own, apps/intents
+
+- Decision: replaces, for the intents page only, the decision of 2026-12-16 that made it a chunk of the webmail. The intents page has its own workspace, `apps/intents`, with its own entry, bundle and `index.html`, organised as in Twake Calendar; the image ships it under `/intents/`, and nginx serves it for `/intents` and every path under it. The origin, `/.env.js`, the fonts, the OIDC client and the addresses (`/intents`, `/intents/callback`) do not change. What both apps need at start-up is in `common/src/app/` and `common/rsbuildConfig.ts`.
+- Decided by: lethemanh, from the twake-frontperf report on [#1466](https://github.com/linagora/twake-mail-frontend/pull/1466)
+- Why: the composer another app frames shared its entry chunks with the webmail. Alone, it loads 18% less JS (639 kB instead of 784 kB, compressed), and on a simulated slow 4G the composer of a cold opening is ready after 5.7 s instead of 7.1 s; a warm opening does not change.
+- Scope: `apps/intents`, `apps/private`, the Dockerfile and nginx. The two apps share no cached script: a user of the webmail downloads those of the intents page on its first opening.

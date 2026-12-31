@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 
-import { CrashScreen } from './CrashScreen'
+import { CrashScreen } from '@common/components/CrashScreen'
 
 function reloadPage(): void {
   window.location.reload()

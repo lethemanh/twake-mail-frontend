@@ -5,8 +5,8 @@ import { RouterProvider } from 'react-router/dom'
 import { appRouteElements } from './AppRoutes'
 
 /**
- * The webmail: its own chunk, with every screen, that neither the intents
- * page nor the facade of a team mailbox loads
+ * The webmail: its own chunk, with every screen, that the facade of a
+ * team mailbox does not load
  */
 export function WebmailRouter(): ReactElement {
   // A data router: navigations of its routes can run as view transitions

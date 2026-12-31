@@ -12,11 +12,8 @@ import {
   useAuthState
 } from '@common/features/auth/AuthProvider'
 import { RequireAuth } from '@common/features/auth/RequireAuth'
-import { INTENTS_PATH } from '@common/features/intents/intentPath'
-import {
-  IntentMessageScreen,
-  IntentPage
-} from '@common/features/intents/IntentPage'
+import { INTENTS_PATH } from './features/intentPath'
+import { IntentMessageScreen, IntentPage } from './features/IntentPage'
 
 export interface IntentsPage {
   /** Null on a path under `/intents` that serves no intent */

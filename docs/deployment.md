@@ -21,7 +21,8 @@ against the JMAP server).
 
 ## The Docker image
 
-`apps/private/Dockerfile` builds the app (Node 24) and serves it with
+`apps/private/Dockerfile` builds the webmail and the intents page
+(`apps/intents`, served under `/intents`) and serves them with
 [`nginxinc/nginx-unprivileged`](https://hub.docker.com/r/nginxinc/nginx-unprivileged):
 
 | | |
@@ -112,7 +113,7 @@ No release image is built by hand.
 
 1. On `main`, with a green CI, rewrite the
    [release notes](../README.md#release-notes).
-2. Commit `chore(release): X.Y.Z`, signed, with the new version in the three
+2. Commit `chore(release): X.Y.Z`, signed, with the new version in the four
    `package.json` files (npm updates `package-lock.json`).
 3. Tag it `vX.Y.Z` (a signed tag) and push the commit and the tag.
 4. The workflow publishes `X.Y.Z` and `X.Y` to `IMAGE_REPOSITORY`, with the

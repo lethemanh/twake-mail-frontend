@@ -36,8 +36,11 @@ const result = await intents
 
 ## The page
 
-`/intents?intent=<id>` (`apps/private/src/IntentsApp.tsx`,
-`common/src/features/intents/`):
+`/intents?intent=<id>` is an app of its own, `apps/intents`: its own bundle,
+without the webmail, built with `npm run build:intents` and copied under
+`/intents/` of the image, whose nginx serves it for `/intents` and every path
+under it. It shares the origin, the runtime configuration (`/.env.js`), the
+fonts and the OIDC client of the webmail. The page:
 
 1. Signs in silently (`prompt=none`): a frame never shows the login form of
    the SSO. The login runs in a hidden frame of the page
